@@ -23,3 +23,9 @@ dm-admin-local.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# CodeGraph (local index data)
+.codegraph/
+*.db
+*.db-wal
+*.db-shm

@@ -17,7 +17,8 @@ public class DmpExportService {
     private final Charset nativeCharset;
 
     public DmpExportService(AppProperties props) {
-        this.dexpToolPath = props.getString("dm.dexp.tool.path", "");
+        String dmHome = props.getString("dm.home", "");
+        this.dexpToolPath = dmHome.isEmpty() ? "" : new File(dmHome, "bin/dexp.exe").getPath();
         this.nativeCharset = Charset.forName(props.getString("dm.dimp.native.charset", "GB18030"));
     }
 

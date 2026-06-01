@@ -22,6 +22,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -63,15 +64,8 @@ public class DmpImportPanel extends JPanel {
         this.props = props;
         this.session = session;
 
-        String defaultDimpPath = props.getString("dm.dimp.tool.path", "");
-        if (!defaultDimpPath.isEmpty()) {
-            defaultDimpPath = new File(defaultDimpPath).getPath();
-        } else {
-            String nativeDir = props.getString("dm.dimp.native.library.dir", "");
-            if (!nativeDir.isEmpty()) {
-                defaultDimpPath = new File(nativeDir, "dimp.exe").getPath();
-            }
-        }
+        String dmHome = props.getString("dm.home", "");
+        String defaultDimpPath = dmHome.isEmpty() ? "" : new File(dmHome, "bin/dimp.exe").getPath();
         dmpToolPath.setText(defaultDimpPath);
 
         comboMode.setSelectedItem(ImportMode.FULL_DATABASE);
@@ -270,6 +264,50 @@ public class DmpImportPanel extends JPanel {
         return false;
     }
 
+    /**
+     * 删除目标用户下的所有表，为重新导入做准备。
+     *
+     * @param host          主机
+     * @param port          端口
+     * @param loginUsername 登录使用者
+     * @param username      目标用户（要清空表的用户）
+     * @param password      密码
+     */
+    private void dropUserTables(String host, int port, String loginUsername, String username, String password) throws Exception {
+        String jdbcUrl = "jdbc:dm://" + host + ":" + port;
+        String safeUser = username.toUpperCase().replace("'", "''");
+        Class.forName("dm.jdbc.driver.DmDriver");
+
+        List<String> tableNames = new ArrayList<>();
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, loginUsername, password);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT TABLE_NAME FROM DBA_TABLES WHERE OWNER = '" + safeUser + "'")) {
+            while (rs.next()) {
+                tableNames.add(rs.getString("TABLE_NAME"));
+            }
+        }
+
+        if (tableNames.isEmpty()) {
+            appendLog("[清理] 用户 " + username + " 下无表，无需清理");
+            return;
+        }
+
+        appendLog("[清理] 用户 " + username + " 下发现 " + tableNames.size() + " 张表，开始清理...");
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, loginUsername, password);
+             Statement stmt = conn.createStatement()) {
+            for (String tableName : tableNames) {
+                String dropSql = "DROP TABLE \"" + safeUser + "\".\"" + tableName.replace("'", "''") + "\" CASCADE CONSTRAINTS PURGE";
+                try {
+                    stmt.execute(dropSql);
+                    appendLog("[清理] 已删除表: " + username + "." + tableName);
+                } catch (Exception e) {
+                    appendLog("[清理] 删除表失败 " + username + "." + tableName + ": " + e.getMessage());
+                }
+            }
+        }
+        appendLog("[清理] 用户 " + username + " 表清理完成");
+    }
+
     private void runImport() {
         String dmpDirPath = fieldDmpDir.getText().trim();
         if (dmpDirPath.isEmpty()) {
@@ -352,12 +390,12 @@ public class DmpImportPanel extends JPanel {
                     publish("[" + (i + 1) + "/" + total + "] 检查: " + dmpName + " (目标用户: " + dmpUser + ")");
 
                     if (checkUserHasData(targetHost, port, profile.getUsername(), dmpUser, new String(fieldPass.getPassword()))) {
-                        publish("[警告] 用户 " + dmpUser + " 在数据库中已有数据，跳过导入: " + dmpName);
-                        publish("  日志已保存: " + logFilePath);
-                        writeSkipLog(logFilePath, dmpUser, dmpName);
-                        int pct = (int) (((i + 1) * 100L) / total);
-                        publish("__PROGRESS__" + pct);
-                        continue;
+                        publish("[清理] 用户 " + dmpUser + " 已有数据，先删除旧表再导入...");
+                        try {
+                            dropUserTables(targetHost, port, profile.getUsername(), dmpUser, new String(fieldPass.getPassword()));
+                        } catch (Exception e) {
+                            publish("[错误] 清理用户 " + dmpUser + " 表失败: " + e.getMessage());
+                        }
                     }
 
                     publish("[" + (i + 1) + "/" + total + "] 开始导入: " + dmpName);
@@ -417,20 +455,6 @@ public class DmpImportPanel extends JPanel {
                 }
             }
         }.execute();
-    }
-
-    private void writeSkipLog(String logFilePath, String username, String dmpName) {
-        try {
-            StringBuilder sb = new StringBuilder();
-            sb.append("========== DMP 导入跳过日志 ==========\n");
-            sb.append("时间: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append("\n");
-            sb.append("DMP 文件: ").append(dmpName).append("\n");
-            sb.append("原因: 用户 ").append(username).append(" 在数据库中已有数据，为避免覆盖而跳过\n");
-            sb.append("======================================\n");
-            java.nio.file.Files.write(java.nio.file.Paths.get(logFilePath), sb.toString().getBytes("UTF-8"));
-        } catch (Exception e) {
-            appendLog("[警告] 写入跳过日志失败: " + e.getMessage());
-        }
     }
 
     private static Throwable unwrap(Exception ex) {

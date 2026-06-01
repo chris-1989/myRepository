@@ -51,10 +51,8 @@ public class DmpExportPanel extends JPanel {
         fieldSelectedOwners.setEditable(false);
         fieldSelectedOwners.setBackground(java.awt.Color.WHITE);
 
-        String defaultDexpPath = props.getString("dm.dexp.tool.path", "");
-        if (!defaultDexpPath.isEmpty()) {
-            defaultDexpPath = new File(defaultDexpPath).getPath();
-        }
+        String dmHome = props.getString("dm.home", "");
+        String defaultDexpPath = dmHome.isEmpty() ? "" : new File(dmHome, "bin/dexp.exe").getPath();
         dexpToolPath.setText(defaultDexpPath);
 
         String desktop = System.getProperty("user.home") + File.separator + "Desktop";
