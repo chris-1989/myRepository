@@ -13,7 +13,6 @@ import java.awt.*;
  */
 public class ConnectionPanel extends JPanel {
 
-    private final JTextField fieldId = new JTextField("default", 20);
     private final JTextField fieldHost = new JTextField("127.0.0.1", 20);
     private final JTextField fieldPort = new JTextField("5236", 8);
     private final JTextField fieldUser = new JTextField("SYSDBA", 20);
@@ -72,11 +71,10 @@ public class ConnectionPanel extends JPanel {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        addRow(form, gbc, 0, "连接 ID", fieldId);
-        addRow(form, gbc, 1, "主机", fieldHost);
-        addRow(form, gbc, 2, "端口", fieldPort);
-        addRow(form, gbc, 3, "使用者", fieldUser);
-        addRow(form, gbc, 4, "密码", SwingComponents.createPasswordPanel(fieldPass));
+        addRow(form, gbc, 0, "主机", fieldHost);
+        addRow(form, gbc, 1, "端口", fieldPort);
+        addRow(form, gbc, 2, "使用者", fieldUser);
+        addRow(form, gbc, 3, "密码", SwingComponents.createPasswordPanel(fieldPass));
 
         return form;
     }
@@ -114,7 +112,7 @@ public class ConnectionPanel extends JPanel {
             protected void done() {
                 try {
                     get();
-                    msg("已注册连接池，当前连接 ID：" + session.getConnectionId(), false);
+                    msg("已注册连接池。", false);
                     fireConnected();
                 } catch (Exception ex) {
                     msg("注册失败：\n" + rootCause(ex), true);
@@ -151,12 +149,15 @@ public class ConnectionPanel extends JPanel {
     }
 
     private DbConnectionProfile readProfile() throws NumberFormatException {
+        String host = fieldHost.getText().trim();
         int port = Integer.parseInt(fieldPort.getText().trim());
+        String user = fieldUser.getText().trim();
+        String autoId = user + "@" + host + ":" + port;
         return new DbConnectionProfile(
-                fieldId.getText().trim(),
-                fieldHost.getText().trim(),
+                autoId,
+                host,
                 port,
-                fieldUser.getText().trim(),
+                user,
                 new String(fieldPass.getPassword()));
     }
 
