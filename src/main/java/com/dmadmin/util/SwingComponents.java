@@ -39,7 +39,9 @@ public final class SwingComponents {
      */
     public static void addFormRow(JPanel panel, GridBagConstraints gbc, int row, String label, JComponent field) {
         JLabel jLabel = new JLabel(label);
-        jLabel.setPreferredSize(new Dimension(60, 28));
+        Dimension labelSize = new Dimension(100, 28);
+        jLabel.setPreferredSize(labelSize);
+        jLabel.setMinimumSize(labelSize);
         gbc.gridx = 0;
         gbc.gridy = row;
         gbc.gridwidth = 1;

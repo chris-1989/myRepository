@@ -7,6 +7,7 @@ import com.dmadmin.util.SwingComponents;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 
 /**
  * 连接设定：注册 HikariCP 池并测试连接。
@@ -17,6 +18,8 @@ public class ConnectionPanel extends JPanel {
     private final JTextField fieldPort = new JTextField("5236", 8);
     private final JTextField fieldUser = new JTextField("SYSDBA", 20);
     private final JPasswordField fieldPass = new JPasswordField(20);
+    private final JTextField fieldDmHome = new JTextField(32);
+    private final JButton btnDmHome = new JButton("选择");
     private final ConnectionManagementService connService;
     private final SessionState session;
     private Runnable onConnected;
@@ -34,6 +37,16 @@ public class ConnectionPanel extends JPanel {
 
         add(buildFormPanel(), BorderLayout.CENTER);
         add(buildButtonPanel(), BorderLayout.SOUTH);
+
+        btnDmHome.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("选择达梦数据库安装根目录");
+            chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            chooser.setAcceptAllFileFilterUsed(false);
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                fieldDmHome.setText(chooser.getSelectedFile().getAbsolutePath());
+            }
+        });
     }
 
     /**
@@ -76,6 +89,11 @@ public class ConnectionPanel extends JPanel {
         addRow(form, gbc, 2, "使用者", fieldUser);
         addRow(form, gbc, 3, "密码", SwingComponents.createPasswordPanel(fieldPass));
 
+        JPanel dmHomePanel = new JPanel(new BorderLayout(4, 0));
+        dmHomePanel.add(fieldDmHome, BorderLayout.CENTER);
+        dmHomePanel.add(btnDmHome, BorderLayout.EAST);
+        addRow(form, gbc, 4, "达梦安装目录", dmHomePanel);
+
         return form;
     }
 
@@ -105,6 +123,7 @@ public class ConnectionPanel extends JPanel {
                 connService.registerConnection(p);
                 session.setConnectionId(p.getId());
                 session.setConnectionProfile(p);
+                session.setDmHomePath(fieldDmHome.getText().trim());
                 return null;
             }
 
@@ -130,6 +149,7 @@ public class ConnectionPanel extends JPanel {
                 connService.registerConnection(p);
                 session.setConnectionId(p.getId());
                 session.setConnectionProfile(p);
+                session.setDmHomePath(fieldDmHome.getText().trim());
                 connService.testConnection(p.getId());
                 return null;
             }

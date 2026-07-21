@@ -55,6 +55,7 @@ public class DmpImportPanel extends JPanel {
     private final JCheckBox chkRollback = new JCheckBox("失败时标记回滚策略", true);
     private final JTextArea logArea = new JTextArea(14, 60);
     private final JProgressBar progress = new JProgressBar(0, 100);
+    private boolean dimpPathManuallySet = false;
 
     /**
      * @param props   应用设定
@@ -64,7 +65,10 @@ public class DmpImportPanel extends JPanel {
         this.props = props;
         this.session = session;
 
-        String dmHome = props.getString("dm.home", "");
+        String dmHome = session.getDmHomePath();
+        if (dmHome == null || dmHome.isEmpty()) {
+            dmHome = props.getString("dm.home", "");
+        }
         String defaultDimpPath = dmHome.isEmpty() ? "" : new File(dmHome, "bin/dimp.exe").getPath();
         dmpToolPath.setText(defaultDimpPath);
 
@@ -94,6 +98,11 @@ public class DmpImportPanel extends JPanel {
         fieldPort.setText(String.valueOf(profile.getPort()));
         fieldUser.setText(profile.getUsername());
         fieldPass.setText(profile.getPassword());
+
+        String dmHome = session.getDmHomePath();
+        if (!dimpPathManuallySet && dmHome != null && !dmHome.isEmpty()) {
+            dmpToolPath.setText(new File(dmHome, "bin/dimp.exe").getPath());
+        }
     }
 
     private void bindFileChooserEvents() {
@@ -102,6 +111,7 @@ public class DmpImportPanel extends JPanel {
             String path = selectFile("选择dimp.exe执行文件", "选择", exeFilter);
             if (path != null) {
                 dmpToolPath.setText(path);
+                dimpPathManuallySet = true;
             }
         });
 

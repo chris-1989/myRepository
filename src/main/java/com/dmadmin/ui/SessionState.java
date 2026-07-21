@@ -9,6 +9,7 @@ public final class SessionState {
 
     private volatile String connectionId;
     private volatile DbConnectionProfile profile;
+    private volatile String dmHomePath;
 
     /**
      * @param connectionId 已注册于 {@link com.dmadmin.pool.ConnectionPoolManager} 的 ID
@@ -43,5 +44,19 @@ public final class SessionState {
      */
     public DbConnectionProfile getConnectionProfile() {
         return profile;
+    }
+
+    /**
+     * @param dmHomePath 达梦数据库安装根目录
+     */
+    public void setDmHomePath(String dmHomePath) {
+        this.dmHomePath = dmHomePath == null ? null : dmHomePath.trim();
+    }
+
+    /**
+     * @return 达梦数据库安装根目录，可能为 null
+     */
+    public String getDmHomePath() {
+        return dmHomePath;
     }
 }

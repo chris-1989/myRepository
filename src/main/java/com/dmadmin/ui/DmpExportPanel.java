@@ -43,6 +43,7 @@ public class DmpExportPanel extends JPanel {
 
     private List<String> allDbUsers = new ArrayList<>();
     private List<String> selectedOwners = new ArrayList<>();
+    private boolean dexpPathManuallySet = false;
 
     public DmpExportPanel(AppProperties props, SessionState session) {
         this.props = props;
@@ -51,7 +52,10 @@ public class DmpExportPanel extends JPanel {
         fieldSelectedOwners.setEditable(false);
         fieldSelectedOwners.setBackground(java.awt.Color.WHITE);
 
-        String dmHome = props.getString("dm.home", "");
+        String dmHome = session.getDmHomePath();
+        if (dmHome == null || dmHome.isEmpty()) {
+            dmHome = props.getString("dm.home", "");
+        }
         String defaultDexpPath = dmHome.isEmpty() ? "" : new File(dmHome, "bin/dexp.exe").getPath();
         dexpToolPath.setText(defaultDexpPath);
 
@@ -77,6 +81,12 @@ public class DmpExportPanel extends JPanel {
         fieldPort.setText(String.valueOf(profile.getPort()));
         fieldUser.setText(profile.getUsername());
         fieldPass.setText(profile.getPassword());
+
+        String dmHome = session.getDmHomePath();
+        if (!dexpPathManuallySet && dmHome != null && !dmHome.isEmpty()) {
+            dexpToolPath.setText(new File(dmHome, "bin/dexp.exe").getPath());
+        }
+
         refreshOwnerList();
     }
 
@@ -168,6 +178,7 @@ public class DmpExportPanel extends JPanel {
             chooser.setAcceptAllFileFilterUsed(true);
             if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
                 dexpToolPath.setText(chooser.getSelectedFile().getAbsolutePath());
+                dexpPathManuallySet = true;
             }
         });
 
@@ -315,7 +326,7 @@ public class DmpExportPanel extends JPanel {
                         port,
                         fieldUser.getText().trim(),
                         new String(fieldPass.getPassword()));
-                DmpExportService svc = new DmpExportService(props);
+                DmpExportService svc = new DmpExportService(dexpToolPath.getText().trim(), props);
 
                 for (int i = 0; i < owners.size(); i++) {
                     String owner = owners.get(i);
