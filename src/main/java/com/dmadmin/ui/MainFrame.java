@@ -12,7 +12,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 
 /**
- * 主窗口：连接、使用者、DMP 导入分页。
+ * 主窗口：连接、使用者、DMP 导入/导出、SQL更新分页。
  */
 public class MainFrame extends JFrame {
 
@@ -42,21 +42,27 @@ public class MainFrame extends JFrame {
         DmpExportPanel exportPanel = new DmpExportPanel(props, session);
         tabs.addTab("DMP 导出", exportPanel);
 
-        // 初始禁用后三个页签，连接成功后才放开
+        SqlUpdatePanel sqlUpdatePanel = new SqlUpdatePanel(session);
+        tabs.addTab("SQL更新", sqlUpdatePanel);
+
+        // 初始禁用后四个页签，连接成功后才放开
         tabs.setEnabledAt(1, false);
         tabs.setEnabledAt(2, false);
         tabs.setEnabledAt(3, false);
+        tabs.setEnabledAt(4, false);
 
         connPanel.setOnConnected(() -> {
             tabs.setEnabledAt(1, true);
             tabs.setEnabledAt(2, true);
             tabs.setEnabledAt(3, true);
+            tabs.setEnabledAt(4, true);
         });
 
         connPanel.setOnDisconnected(() -> {
             tabs.setEnabledAt(1, false);
             tabs.setEnabledAt(2, false);
             tabs.setEnabledAt(3, false);
+            tabs.setEnabledAt(4, false);
         });
 
         tabs.addChangeListener((ChangeEvent e) -> {
@@ -66,6 +72,8 @@ public class MainFrame extends JFrame {
                 dmpPanel.syncFromSession();
             } else if (tabs.getSelectedComponent() == exportPanel) {
                 exportPanel.syncFromSession();
+            } else if (tabs.getSelectedComponent() == sqlUpdatePanel) {
+                sqlUpdatePanel.syncFromSession();
             }
         });
         add(tabs, BorderLayout.CENTER);
