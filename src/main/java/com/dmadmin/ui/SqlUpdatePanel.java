@@ -2,11 +2,14 @@ package com.dmadmin.ui;
 
 import com.dmadmin.model.DbConnectionProfile;
 import com.dmadmin.pool.ConnectionPoolManager;
+import com.dmadmin.util.SqlScriptReader;
 import com.dmadmin.util.SwingComponents;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.File;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +24,7 @@ public class SqlUpdatePanel extends JPanel {
     private final JTextField fieldUser = new JTextField(16);
     private final JTextArea sqlArea = new JTextArea(6, 60);
     private final JButton runBtn = new JButton("运行");
+    private final JButton importRunBtn = new JButton("导入并运行SQL");
     private final JTable resultTable = new JTable();
     private final JTextArea msgArea = new JTextArea(8, 60);
     private final JProgressBar progress = new JProgressBar(0, 1);
@@ -46,6 +50,7 @@ public class SqlUpdatePanel extends JPanel {
         progress.setVisible(false);
 
         runBtn.addActionListener(e -> runSql());
+        importRunBtn.addActionListener(e -> importAndRunSqlFile());
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -81,8 +86,10 @@ public class SqlUpdatePanel extends JPanel {
         sqlScroll.setPreferredSize(new Dimension(0, 120));
         sqlPanel.add(sqlScroll, BorderLayout.CENTER);
 
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        importRunBtn.setPreferredSize(new Dimension(150, 30));
         runBtn.setPreferredSize(new Dimension(80, 30));
+        btnPanel.add(importRunBtn);
         btnPanel.add(runBtn);
         sqlPanel.add(btnPanel, BorderLayout.SOUTH);
 
@@ -113,6 +120,28 @@ public class SqlUpdatePanel extends JPanel {
         return center;
     }
 
+    private void importAndRunSqlFile() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("选择 SQL 文件");
+        chooser.setFileFilter(new FileNameExtensionFilter("SQL 文件 (*.sql)", "sql"));
+        chooser.setAcceptAllFileFilterUsed(true);
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = chooser.getSelectedFile();
+        try {
+            String sql = SqlScriptReader.readSqlFile(file.toPath());
+            sqlArea.setText(sql);
+            sqlArea.setCaretPosition(0);
+            runSql();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "读取 SQL 文件失败：\n" + ex.getMessage(),
+                    "SQL 文件导入", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void runSql() {
         String sql = sqlArea.getText().trim();
         if (sql.isEmpty()) {
@@ -129,6 +158,7 @@ public class SqlUpdatePanel extends JPanel {
         clearResultTable();
         msgArea.setText("");
         runBtn.setEnabled(false);
+        importRunBtn.setEnabled(false);
         progress.setVisible(true);
         progress.setIndeterminate(true);
 
@@ -193,6 +223,7 @@ public class SqlUpdatePanel extends JPanel {
             @Override
             protected void done() {
                 runBtn.setEnabled(true);
+                importRunBtn.setEnabled(true);
                 progress.setVisible(false);
                 msgArea.setText(message == null ? "" : message);
 

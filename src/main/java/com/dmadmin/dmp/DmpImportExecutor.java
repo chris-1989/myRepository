@@ -38,7 +38,7 @@ public class DmpImportExecutor {
         try {
             duplicateTables.clear();
             notifier.notifyLog("===== 开始达梦DMP导入 =====");
-            notifier.notifyLog("执行命令：" + String.join(" ", command));
+            notifier.notifyLog("执行命令：" + String.join(" ", DmpCommandLogMasker.maskCommand(command)));
             notifier.notifyProgress(0);
 
             Process process = new ProcessBuilder(command)

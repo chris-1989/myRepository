@@ -1,5 +1,6 @@
 package com.dmadmin.service;
 
+import com.dmadmin.dmp.DmpCommandLogMasker;
 import com.dmadmin.dmp.ImportProgressNotifier;
 import com.dmadmin.dmp.ProgressParser;
 import com.dmadmin.exception.DmAdminException;
@@ -40,7 +41,7 @@ public class DmpExportService {
 
         try {
             notifier.notifyLog("===== 开始达梦DMP导出 =====");
-            notifier.notifyLog("执行命令：" + String.join(" ", command));
+            notifier.notifyLog("执行命令：" + String.join(" ", DmpCommandLogMasker.maskCommand(command)));
             notifier.notifyProgress(0);
 
             Process process = new ProcessBuilder(command)
